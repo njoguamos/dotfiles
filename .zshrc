@@ -12,11 +12,12 @@ add_to_path() {
   [[ -d "$1" && ":$PATH:" != *":$1:"* ]] && export PATH="$1:$PATH"
 }
 
+add_to_path "${CARGO_HOME:-$HOME/.cargo}/bin"
 add_to_path "$HOME/.local/bin"
 add_to_path "$HOME/.composer/vendor/bin"
 if command -v brew >/dev/null 2>&1; then
   BREW_PREFIX="$(brew --prefix)"
-  add_to_path "$BREW_PREFIX/opt/node@24/bin"
+  add_to_path "$BREW_PREFIX/opt/rustup/bin"
   # Homebrew Ruby is keg-only; prefer it and its gem command over macOS Ruby.
   add_to_path "$BREW_PREFIX/opt/ruby/bin"
   if [[ -x "$BREW_PREFIX/opt/ruby/bin/ruby" ]]; then
@@ -25,6 +26,9 @@ if command -v brew >/dev/null 2>&1; then
   [[ -r "$BREW_PREFIX/share/zsh-autosuggestions/zsh-autosuggestions.zsh" ]] \
     && source "$BREW_PREFIX/share/zsh-autosuggestions/zsh-autosuggestions.zsh"
 fi
+
+# Keep mbx's Cargo shim first so plain Cargo commands go through mbx.
+add_to_path "$HOME/Library/Application Support/mbx/bin"
 
 # Use the Bitwarden desktop SSH agent.
 export SSH_AUTH_SOCK="$HOME/.bitwarden-ssh-agent.sock"
@@ -45,3 +49,5 @@ else
   PROMPT='%F{cyan}%1~%f %# '
 fi
 
+
+. "$HOME/.config/laravel-cli/env.sh"

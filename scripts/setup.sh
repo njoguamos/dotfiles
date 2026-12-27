@@ -62,6 +62,8 @@ fi
 printf '\nShell: add Homebrew to ~/.zprofile when writable and link ~/.zshrc, backing up an existing regular file.\n'
 printf 'SSH: add the Bitwarden agent default to ~/.ssh/config when it is a regular file or absent.\n'
 printf 'Ruby gems: install Kamal with Homebrew Ruby if it is missing.\n'
+printf 'Rust: install the stable toolchain if no Rustup default is configured.\n'
+printf 'mbx: install with Cargo if missing, then configure its global Cargo shim.\n'
 printf 'Selected AI client: %s\n' "${AGENT:-none}"
 if (( PREVIEW_ONLY == 1 )); then exit 0; fi
 if (( APPROVED == 0 )); then
@@ -76,7 +78,24 @@ fi
 echo "Installing required Homebrew packages from Brewfile..."
 "$BREW_BIN" bundle install --no-upgrade --file "$BUNDLE_FILE"
 
-BREW_RUBY_BIN="$("$BREW_BIN" --prefix)/opt/ruby/bin"
+BREW_PREFIX="$("$BREW_BIN" --prefix)"
+RUSTUP_BIN="$BREW_PREFIX/opt/rustup/bin/rustup"
+rust_toolchains="$("$RUSTUP_BIN" toolchain list)"
+if [[ "$rust_toolchains" == *" (default)"* ]]; then
+  echo "Keeping the existing Rustup default toolchain."
+else
+  "$RUSTUP_BIN" default stable
+fi
+
+CARGO_BIN="$BREW_PREFIX/opt/rustup/bin/cargo"
+MBX_BIN="${CARGO_HOME:-$HOME/.cargo}/bin/mbx"
+if [[ ! -x "$MBX_BIN" ]]; then
+  echo "Installing mbx with Cargo..."
+  "$CARGO_BIN" install mbx --locked
+fi
+"$MBX_BIN" setup --yes
+
+BREW_RUBY_BIN="$BREW_PREFIX/opt/ruby/bin"
 if [[ ! -x "$BREW_RUBY_BIN/gem" ]]; then
   echo "Homebrew Ruby's gem command is unavailable; cannot install Kamal." >&2
   exit 1

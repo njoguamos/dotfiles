@@ -15,7 +15,7 @@ The setup is intentionally reviewable: package lists are explicit, scripts are s
 
 3. Choose Codex (the default), Claude, or OpenCode. The script installs only the chosen AI app, then asks whether to open the repo in that app.
 4. In the agent, follow [AGENTS.md](AGENTS.md) and [SETUP.md](SETUP.md). The agent will inventory the Mac, review the manifests and scripts with you, show a plan, then run the setup steps you approve.
-5. Sign into Bitwarden and enable its [SSH agent](https://bitwarden.com/help/ssh-agent/) to use keys stored in the vault. No local SSH private key is required. Securely migrate the existing SSH key as needed, register its public key with GitHub, configure Git signing, and complete the verification workflow.
+5. Sign into Bitwarden and enable its [SSH agent](https://bitwarden.com/help/ssh-agent/) to use keys stored in the vault. No local SSH private key is required. Pin your public key per host to avoid SSH authentication failures when the vault holds multiple keys. Follow the [Bitwarden and GitHub SSH setup instructions](SETUP.md#3-bitwarden-and-github-ssh) to migrate keys, configure signing, and verify setup.
 
 If Command Line Tools are missing, macOS opens its installer. Finish that installation, then rerun the bootstrap command.
 

@@ -35,6 +35,8 @@ Shell configuration is standalone Zsh and does not require Oh My Zsh. If an exis
 
 The Homebrew manifest includes Ruby. Setup installs the Kamal gem with Homebrew Ruby if it is missing. The managed Zsh configuration adds Homebrew Ruby and its gem executables to `PATH`, so `ruby`, `gem`, and `kamal` are available in new interactive shells.
 
+The Homebrew manifest also includes PHP and Rustup. Setup installs and selects the stable Rust toolchain when Rustup has no default configured. It installs `mbx` with Cargo when missing and runs `mbx setup --yes` to configure mbx's global Cargo shim. The managed Zsh configuration exposes `rustup`, `rustc`, `cargo`, and executables installed by Cargo, and puts mbx's Cargo shim ahead of Rustup's Cargo so plain `cargo` commands run through mbx in new interactive shells. Verification checks that PHP, the Rust compiler, Cargo, and the mbx Cargo shim work.
+
 ## 3. Bitwarden and GitHub SSH
 
 Ask the user to:
@@ -42,9 +44,23 @@ Ask the user to:
 1. Open Bitwarden and sign in. Unlock it when the Mac restarts as needed.
 2. In Bitwarden desktop settings, enable the SSH agent as described in [Bitwarden’s SSH agent guide](https://bitwarden.com/help/ssh-agent/). Use SSH keys stored in the Bitwarden vault; no local SSH private key is required. The existing SSH key may still be in 1Password; let the user migrate it securely using the apps, without exposing private key material to the agent or chat. Register the **public** key with GitHub for authentication and signing.
 3. Setup adds an include for `ssh-agent.conf` at the end of `~/.ssh/config`, so OpenSSH uses the Bitwarden desktop socket (`~/.bitwarden-ssh-agent.sock`) by default and existing SSH settings retain precedence. For a symlinked SSH config, add the include under `Host *` in the config you manage. The Zsh configuration also exports `SSH_AUTH_SOCK` for tools such as `ssh-add` and Git signing. For the Mac App Store version, follow the Bitwarden guide and set its socket locally before the include and in your shell environment. Keep key selection local to the machine; do not create or copy a private key into `~/.ssh`.
-4. Configure Git's local identity on this Mac. Ask the user which **public** key in Bitwarden should sign commits, then have them provide it locally to `scripts/configure-git-signing.sh` when prompted. Do not ask for key material in chat or request a private key. The script configures global SSH signing and removes a 1Password signing-program override; it stops for other custom signing programs. Check for system or repository overrides. Use the local GitHub email if the user prefers to keep their email private.
-5. Create `~/.config/dotfiles/allowed_signers` with one line in Git's allowed-signers format: `<GitHub email> namespaces="git" <SSH public key>`. Keep this file local, then run `git config --global gpg.ssh.allowedSignersFile ~/.config/dotfiles/allowed_signers` so Git can verify SSH signatures locally.
-6. In GitHub settings, verify the SSH key is available and that signed commits appear as verified.
+4. Pin the SSH key for each host you use with Bitwarden. When the agent offers many keys, the server can hit its authentication attempt limit and disconnect with `Too many authentication failures` before SSH offers the correct key. See [Bitwarden’s SSH agent limitations](https://bitwarden.com/help/about-ssh/#agent-limitations).
+
+   Copy the host’s **public** key from its Bitwarden SSH key item into a local `.pub` file, such as `~/.ssh/my-server.pub`. The private key stays in Bitwarden. Add a host block near the top of your local `~/.ssh/config`, before any `Host *` defaults. Replace the example alias, address, account, and public key path with your own values.
+
+   ```sshconfig
+   Host my-server 192.0.2.10
+       HostName 192.0.2.10
+       User root
+       IdentityFile ~/.ssh/my-server.pub
+       IdentitiesOnly yes
+   ```
+
+   This block applies whether you connect by alias (`ssh my-server`) or by IP. `IdentityFile` selects the matching key in Bitwarden, and `IdentitiesOnly yes` keeps SSH from offering extra agent keys. Keep your host blocks and `.pub` files local.
+
+5. Configure Git's local identity on this Mac. Ask the user which **public** key in Bitwarden should sign commits, then have them provide it locally to `scripts/configure-git-signing.sh` when prompted. Do not ask for key material in chat or request a private key. The script configures global SSH signing and removes a 1Password signing-program override; it stops for other custom signing programs. Check for system or repository overrides. Use the local GitHub email if the user prefers to keep their email private.
+6. Create `~/.config/dotfiles/allowed_signers` with one line in Git's allowed-signers format: `<GitHub email> namespaces="git" <SSH public key>`. Keep this file local, then run `git config --global gpg.ssh.allowedSignersFile ~/.config/dotfiles/allowed_signers` so Git can verify SSH signatures locally.
+7. In GitHub settings, verify the SSH key is available and that signed commits appear as verified.
 
 The user can run `gh auth login` for HTTPS/API workflows; it is separate from SSH Git transport. Never ask them to paste credentials.
 

@@ -33,7 +33,28 @@ if command -v brew >/dev/null 2>&1; then
   for cli in git gh; do
     if command -v "$cli" >/dev/null 2>&1; then pass "$cli command-line tool available"; else needs "Install or expose the $cli command-line tool"; fi
   done
-  ruby_gem="$(brew --prefix)/opt/ruby/bin/gem"
+  brew_prefix="$(brew --prefix)"
+  if "$brew_prefix/opt/php/bin/php" --version >/dev/null 2>&1; then
+    pass "Homebrew PHP CLI runs"
+  else
+    needs "Install or repair Homebrew PHP with the approved setup"
+  fi
+  rustup_bin="$brew_prefix/opt/rustup/bin"
+  if RUSTUP_AUTO_INSTALL=0 "$rustup_bin/rustc" --version >/dev/null 2>&1 \
+    && RUSTUP_AUTO_INSTALL=0 "$rustup_bin/cargo" --version >/dev/null 2>&1; then
+    pass "Rust compiler and Cargo run through Homebrew Rustup"
+  else
+    needs "Review Rustup with the approved setup. If a toolchain is already configured, check it with rustup show"
+  fi
+  mbx_bin="${CARGO_HOME:-$HOME/.cargo}/bin/mbx"
+  mbx_shim="$HOME/Library/Application Support/mbx/bin"
+  if [[ -x "$mbx_bin" && -x "$mbx_shim/cargo" ]] \
+    && "$mbx_bin" setup --status >/dev/null 2>&1; then
+    pass "mbx Cargo shim configured"
+  else
+    needs "Install and configure mbx for global Cargo use with the approved setup"
+  fi
+  ruby_gem="$brew_prefix/opt/ruby/bin/gem"
   if [[ -x "$ruby_gem" ]] && "$ruby_gem" list --local --exact --installed kamal >/dev/null 2>&1; then
     pass "Kamal gem installed for Homebrew Ruby"
   else
